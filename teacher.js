@@ -154,10 +154,11 @@ function hill(id, cx, base, half, h, up) {
   const line = ridge(pts), right = ridge(pts.slice(5));
   return { all: line + 'Z', line, shade: `${right}L${F(cx + half * .12)} ${F(base)}C${F(cx + half * .2)} ${F(base - up * h * .4)} ${F(cx - half * .12)} ${F(base - up * h * .6)} ${F(cx)} ${F(base - up * h)}Z` };
 }
-// 人物站在山裡，淡到 55%，下半身融進霧裡。山太窄時縮小，山太矮時不畫
-function figure(k, cx, base, half, h) {
-  const fh = Math.min(h * .86, half * 1.5), fw = fh * 480 / 864;
-  return fh < 34 ? '' : `<image href="${FIGURE(k)}" x="${F(cx - fw / 2)}" y="${F(base - fh)}" width="${F(fw)}" height="${F(fh)}" opacity=".55" mask="url(#veil)"/>`;
+// 人物站在山前，淡到 55%，下半身融進霧裡。和山差不多高；山比較矮時人物仍維持一定大小，不會小到看不清楚
+const figureH = (H, half, h) => Math.max(h * 1.03, Math.min(half * 1.25, Math.max(64, Math.min(240, H * .27))));
+function figure(k, cx, base, fh) {
+  const fw = fh * 480 / 864;
+  return `<image href="${FIGURE(k)}" x="${F(cx - fw / 2)}" y="${F(base - fh)}" width="${F(fw)}" height="${F(fh)}" opacity=".55" mask="url(#veil)"/>`;
 }
 function far(W, y, amp, seed) { // 遠山
   const n = 7, pts = Array.from({ length: n + 1 }, (_, i) => [W * i / n, y - amp * (.35 + .65 * Math.abs(Math.sin(i * 1.9 + seed)))]);
@@ -199,11 +200,12 @@ ${ids.map(k => `<linearGradient id="g${k}" x1="0" y1="0" x2="0" y2="1"><stop off
     ids.forEach((k, i) => {
       const cx = side + col * (i + .5), a = count(res, k), b = count(self, k), name = D.people[k].name;
       const h1 = a.count * unit, h2 = b.count * unit;
+      const fh = a.count ? figureH(H, half, h1) : 0;
       if (a.count) { const p = hill(k, cx, base, half, h1, 1);
-        hills += `<g class="peak up" style="transform-origin:0 ${F(base)}px"><path d="${p.all}" fill="url(#g${k})"/><path d="${p.shade}" fill="#06202a" opacity=".2"/><path d="${p.line}" fill="none" stroke="#f0d79a" stroke-width="1.6" opacity=".75"/>${figure(k, cx, base, half, h1)}</g>`; }
+        hills += `<g class="peak up" style="transform-origin:0 ${F(base)}px"><path d="${p.all}" fill="url(#g${k})"/><path d="${p.shade}" fill="#06202a" opacity=".2"/><path d="${p.line}" fill="none" stroke="#f0d79a" stroke-width="1.6" opacity=".75"/>${figure(k, cx, base, fh)}</g>`; }
       if (b.count) { const p = hill(k, cx, base, half, h2, -1);
         hills += `<g class="peak" style="transform-origin:0 ${F(base)}px"><path d="${p.all}" fill="url(#m${k})"/></g>`; }
-      const y = base - h1 - 12;
+      const y = base - Math.max(h1, fh * .95) - 12; // 字放在山頂和人物頭頂的上方
       tops += t(cx, y - mid * 1.25, big, name, 'var(--ink)', 'font-weight="700"') + t(cx, y, mid, `${tx('peak', { 人數: a.count })} ${small ? '' : a.percent + '%'}`.trim(), 'var(--ink)')
         + (small ? t(cx, y - mid * 1.25 - big * 1.05, 14, a.percent + '%', 'var(--soft)') : '');
       // 只看自認時，山還沒升起，名字和開場題的原句放在水面上
@@ -308,9 +310,9 @@ function drawClasses() {
 function person(k) {
   const p = D.people[k], r = D.reflection, back = r && D.questions.find(q => q.id === r.questionId);
   const mine = data.notes.filter(x => x.result === k), list = mine.filter(x => seen(x) && !off(x)), wait = mine.filter(x => !seen(x)).length;
-  return `<section class="band"><div class="in talk"><div><div class="who"><img src="${FIGURE(k)}" alt=""><div><h2>${esc(p.name)}</h2><p class="kai">${esc(p.quote)}</p><small>${esc(p.quoteSource)}</small></div></div>${
+  return `<section class="band"><div class="in talk"><img class="fig" src="${FIGURE(k)}" alt=""><div><div class="who"><h2>${esc(p.name)}</h2><p class="kai">${esc(p.quote)}</p><small>${esc(p.quoteSource)}</small></div>${
     back ? `<div class="view"><small>${esc(tx('flowScene'))}</small><p>${esc(back.situation)}</p></div>` : ''}<div class="view"><small>${esc(tx('flowThink', { 人物: p.name }))}</small>${back ? `<p class="kai">「${esc(back.options[k])}」</p>` : ''}${r ? `<p>${esc(r.people[k].value)}</p>` : ''}</div></div>
-<div><div class="ask"><small>${esc(tx('flowAsk'))}</small><p class="kai">${esc(r ? r.people[k].ask : p.challenge || '')}</p></div>${
+<div class="right"><div class="ask"><small>${esc(tx('flowAsk'))}</small><p class="kai">${esc(r ? r.people[k].ask : p.challenge || '')}</p></div>${
     list.length ? `<div><p class="said">${esc(tx('flowSaid', { 人物: p.name, 則數: list.length }))}</p><div class="slips">${list.map(x => `<p>${esc(x.text)}</p>`).join('')}</div></div>` : wait ? '' : `<p class="lead">${esc(tx('flowNone'))}</p>`}${
     wait ? `<p class="lead">${esc(tx('notesWait', { 則數: wait }))}</p>` : ''}</div></div></section>`;
 }
@@ -380,11 +382,47 @@ $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); };
 // 方向鍵或簡報筆換步驟。還沒公布時按了沒有作用；內容超過一頁時，簡報筆會先往下捲
 addEventListener('keydown', e => {
-  if (!step || tool || e.ctrlKey || e.altKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (!step || tool || $('qr').open || e.ctrlKey || e.altKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
   const page = document.documentElement, down = page.scrollHeight - innerHeight - scrollY > 40, up = scrollY > 40;
   const n = e.key === 'ArrowRight' || (e.key === 'PageDown' && !down) ? 1 : e.key === 'ArrowLeft' || (e.key === 'PageUp' && !up) ? -1 : 0;
   if (n) { e.preventDefault(); move(n); }
 });
+// ---- 投影 QR code：不用密碼。網址跟著這個網站走；老師頁網址有指定場次（例如 session=test），學生的網址也會帶同一個 ----
+function qrLink(c) {
+  const u = new URL(CONFIG.SITE_URL || './', location.href);
+  u.search = u.hash = '';
+  u.searchParams.set('class', c);
+  if (FIXED) u.searchParams.set('session', FIXED);
+  return u.href;
+}
+function qrSvg(text) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), pad = 4; let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + pad} ${y + pad}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + pad * 2} ${n + pad * 2}" shape-rendering="crispEdges" role="img" aria-label="QR code"><path fill="#fff" d="M0 0h${n + pad * 2}v${n + pad * 2}H0z"/><path fill="#000" d="${d}"/></svg>`;
+}
+let qrClass = CONFIG.CLASSES.includes(url.get('class')) ? url.get('class') : ''; // 還沒選班級時先不出條碼，免得投影錯班
+function drawQr() {
+  $('qrCode').innerHTML = qrClass ? qrSvg(qrLink(qrClass)) : '';
+  $('qrCode').hidden = !qrClass;
+  $('qrName').textContent = qrClass ? tx('qrName', { 班級: qrClass }) : tx('qrPick');
+  $('qrHow').textContent = qrClass ? tx('qrHow', { 班級: qrClass }) : '';
+  $('qrTest').hidden = !/^test/i.test(FIXED);
+  $('qrPick').innerHTML = CONFIG.CLASSES.map(c => `<button data-qr="${esc(c)}" aria-pressed="${c === qrClass}">${esc(tx('qrName', { 班級: c }))}</button>`).join('');
+}
+document.querySelectorAll('.qrOpen').forEach(b => {
+  b.hidden = typeof qrcode !== 'function'; // 少了 qr.js 時不顯示按鈕，其他功能照常
+  b.onclick = () => { if (key) qrClass = $('cls').value; drawQr(); $('qr').showModal(); };
+});
+// 在這裡換班級，老師頁也一起換，關掉後就是同一班
+$('qrPick').onclick = e => {
+  const c = e.target.closest('[data-qr]')?.dataset.qr;
+  if (!c) return;
+  qrClass = c; drawQr();
+  $('qrPick').querySelector(`[data-qr="${c}"]`).focus();
+  if ($('cls').value !== c) { $('cls').value = c; if (key && D) change(); }
+};
+$('qrClose').onclick = () => $('qr').close();
 $('last').oninput = () => { if (data) drawSeats(); };
 let width = 0;
 addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; paint(); } }); // 手機捲動時網址列收合不用重畫
