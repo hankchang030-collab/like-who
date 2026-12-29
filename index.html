@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>離別時你像誰</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b2730);--ink:light-dark(#0e2c36,#e9f3f3);--soft:light-dark(#4a6670,#a9c3c9);--line:light-dark(#b9ced3,#2d5461);--water:#12505f;--red:light-dark(#c9341c,#ff7a5e);--pick:light-dark(#e6f1f3,#15404d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden],[data-t]:empty{display:none!important}
+p,h1,h2,h3,small,button{white-space:pre-line}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,.kai{font-family:"LXGW WenKai TC","BiauKai","DFKai-SB",serif}
+h1,h2,h3{line-height:1.25;margin:0;text-wrap:balance}
+p{margin:0}
+main{max-width:720px;margin:auto;padding:28px 18px 56px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:48px;border-radius:10px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.go{background:#c9341c;color:#fff;border:0;padding:10px 28px;font-weight:700}
+.go:disabled{opacity:.5;cursor:default}
+#oops{color:var(--red);font-weight:700;white-space:pre-line}
+.plain:disabled{opacity:.5;cursor:default}
+.plain{background:none;border:1px solid var(--line);padding:8px 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#scene{background:var(--water);overflow:hidden}
+#scene svg{display:block;width:100%;aspect-ratio:8/3;max-height:340px}
+#cup{transition:transform .9s ease-in-out}
+</style>
+<header id="scene"><svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="月夜的山與彎彎的溪水，一只酒杯順流而下">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c3340"/><stop offset="1" stop-color="#4f8f99"/></linearGradient>
+<linearGradient id="riv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe6e4"/><stop offset="1" stop-color="#6fb0b8"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h800v300H0z"/>
+<circle cx="610" cy="82" r="34" fill="#fff6d8"/>
+<path fill="#3d7c88" d="M0 150C70 96 120 92 180 134 230 84 290 70 350 128 420 88 470 104 530 142 600 108 690 104 800 150V300H0z"/>
+<path fill="#256270" d="M0 176C90 120 150 138 230 170 320 128 390 150 460 172 560 138 680 140 800 180V300H0z"/>
+<path fill="#123f4c" d="M0 196C160 172 300 188 420 188 560 186 680 176 800 200V300H0z"/>
+<path id="stream" fill="none" stroke="url(#riv)" stroke-width="30" stroke-linecap="round" d="M-20 214C120 196 210 208 250 226 300 250 380 252 420 230 470 202 550 200 600 226 650 252 730 262 830 246"/>
+<path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round" d="M60 206q40-5 80 0M300 246q40 8 76 2M500 211q36-6 66 2M660 254q40 8 80 3"/>
+<g stroke="#0a2a34" stroke-width="5" stroke-linecap="round"><path d="M40 300V150M62 300V176M84 300V162"/></g>
+<g fill="#0a2a34"><path d="M40 170q34-10 46-32-34 2-46 32zM62 196q-32-6-44-26 32-2 44 26zM84 184q32-6 42-28-32 2-42 28zM40 214q-26-4-38-20 28-4 38 20z"/></g>
+<g id="cup" style="transform:translate(180px,202px)"><ellipse cy="9" rx="22" ry="5" fill="#0c3340" opacity=".35"/><path d="M-17-9H17C16 4 9 9 0 9S-16 4-17-9z" fill="#c9341c"/><path d="M4 8.700C11 7 16 2 17-9H9C9-1 8 5 4 8.700z" fill="#8f2010"/><ellipse cy="-9" rx="17" ry="4.500" fill="#ffe9c9"/><path d="M-17-8q-9-2-9 3 3 4 11 2M17-8q9-2 9 3-3 4-11 2" fill="#a82814"/></g>
+</svg></header>
+<main id="main">
+<style>
+fieldset{border:0;margin:0;padding:0}legend{padding:0;font-weight:700;margin-bottom:8px}
+#seatL{display:block;font-weight:700;margin:16px 0 8px}
+#seat{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--soft);border-radius:10px;min-height:48px;width:110px;padding:8px 14px}
+#readT{color:var(--soft);font-size:15px;margin-top:6px}
+#classList button{min-width:84px}
+#classList [aria-pressed=true]{background:var(--pick);border:2px solid var(--red);padding:7px 17px;font-weight:700}
+#start{display:grid;gap:18px;justify-items:start}
+h1{font-size:clamp(34px,8vw,50px)}
+</style>
+<section id="start">
+<h1 id="title"></h1>
+<p data-t="intro"></p>
+<p style="color:var(--soft)" data-t="hint"></p>
+<fieldset id="classes" hidden><legend data-t="askClass"></legend><div class="row" id="classList"></div>
+<label id="seatL" for="seat" data-t="askSeat"></label><input id="seat" inputmode="numeric" autocomplete="off" maxlength="2"></fieldset>
+<p data-t="record"></p>
+<button class="go" id="begin" disabled data-t="begin"></button>
+<div><button class="plain" id="read" disabled data-t="read"></button><p id="readT" role="status"></p></div>
+<p id="oops" role="alert" hidden></p>
+</section>
+<style>
+#quiz{display:grid;gap:16px}
+#num{color:var(--soft);font-size:15px}
+#q{font-size:clamp(24px,5.500vw,29px);text-wrap:wrap}
+#ask{font-weight:700;color:var(--red)}
+#opts{display:grid;gap:10px}
+#opts button{text-align:start;background:none;border:1px solid var(--line);padding:13px 16px;line-height:1.6}
+#opts b{display:block;font-size:24px;line-height:1.4}#opts span{color:var(--soft)}
+#opts button:hover{background:var(--pick)}
+#opts [aria-pressed=true]{background:var(--pick);border:2px solid var(--red);padding:12px 15px}
+</style>
+<section id="quiz" hidden>
+<p id="num" aria-live="polite"></p><h2 id="q" tabindex="-1"></h2><p id="ask"></p>
+<div id="opts"></div>
+<div><button class="plain" id="back"></button></div>
+</section>
+<style>
+#result{display:grid;gap:30px}
+#sent{color:var(--soft);font-size:15px}
+#who{font-size:clamp(32px,8vw,48px)}
+#top{display:grid;gap:12px}
+#msg{font-size:22px;line-height:1.6}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;border-block:1px solid var(--line);padding:14px 0;margin-bottom:12px}
+.two div{display:grid;gap:4px;align-content:start}.two small{font-size:14px;color:var(--soft)}.two b{font-size:28px;line-height:1.3}.two span{font-size:15px;color:var(--soft)}
+.bar{display:grid;grid-template-columns:4.500em minmax(0,1fr) 3.500em;gap:10px;align-items:center;padding:5px 0}
+.bar i{display:block;height:16px;border-radius:4px;background:#3d8c9a}
+.bar.on i{background:#c9341c}.bar.on{font-weight:700}
+.bar span:last-child{text-align:end;font-variant-numeric:tabular-nums}
+#chase{background:#12505f;color:#fff;padding:22px 20px;border-radius:12px;display:grid;gap:10px}
+#chase .txt{font-size:inherit}
+#chase .kai{font-size:20px;line-height:1.6}
+#reply{margin-top:18px}#replyL{font-weight:700}#replyW{color:var(--red);font-weight:700;font-size:16px;margin:6px 0 10px}#replyT,#replyS{color:var(--soft);font-size:15px}#reply .row{margin-top:10px}#chase .own{font-size:15px;color:#d3e8ea}#chase .ask{font-size:24px;line-height:1.5;color:#fff2cc}
+#chase small{font-size:15px;color:#d3e8ea}
+h3{font-size:23px;margin-bottom:8px}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{padding:12px 0;cursor:pointer;font-weight:700;min-height:48px}
+details p{padding-bottom:12px}details small{font-size:15px;color:var(--soft)}details .kai{font-size:20px;line-height:1.6}
+textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--soft);border-radius:10px;padding:12px;margin-top:10px;min-height:110px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#note{color:var(--soft);font-size:15px}
+</style>
+<section id="result" hidden>
+<div id="top"><p id="lead"></p><h2 id="who" tabindex="-1"></h2><p id="msg" class="kai"></p><p id="desc"></p></div>
+<div id="sent" class="row"><span id="sentT" role="status"></span><button class="plain" id="resend" hidden data-t="resend"></button><button class="plain" id="swap" hidden data-t="swap"></button><button class="plain" id="stay" hidden data-t="stay"></button></div>
+<div id="cmp"><h3 data-t="cmpTitle"></h3><div class="two"><div><small data-t="cmpBefore"></small><b id="was" class="kai"></b><span id="wasT"></span></div><div><small data-t="cmpAfter"></small><b id="now" class="kai"></b><span id="nowT"></span></div></div><p id="cmpT"></p></div>
+<div><h3 data-t="barsTitle"></h3><div id="bars"></div></div>
+<div><div id="chase"></div>
+<div id="reply"><label for="note2" id="replyL"></label><p data-t="replyTip"></p><p id="replyT" data-t="replyNote"></p><p id="replyW" data-t="replyWarn"></p>
+<textarea id="note2" maxlength="500" data-p="replyHint"></textarea>
+<div class="row"><button class="go" id="replyGo"></button><span id="replyS" role="status"></span></div></div></div>
+<div><h3 data-t="othersTitle"></h3><div id="others"></div></div>
+<div class="row"><button class="go" id="cardOpen" data-t="cardOpen"></button><button class="plain" id="again" data-t="again"></button></div>
+<p id="note" data-t="note"></p>
+</section>
+</main>
+<style>
+/* 結果圖：固定為月夜，深淺色模式截圖都一樣。盡量讓一個手機畫面裝得下 */
+#cardV{padding-bottom:40px}
+#card{--ink:#f3efe0;--soft:#b9d2d5;--moon:#fff2cc;--k:#3f86cf;--s:#2f9e7e;--w:#e2573c;--z:#a878d0;position:relative;overflow:hidden;max-width:430px;margin:auto;background:#071e27;color:var(--ink);line-height:1.45}
+#card>svg{position:absolute;inset:0 0 auto;width:100%;height:var(--h)}
+#card{--h:clamp(200px,36svh,390px)}
+#card>img{position:absolute;right:4%;top:calc(var(--h)*.27);height:calc(var(--h)*.73);width:auto;-webkit-mask:linear-gradient(#000 72%,#0000 98%);mask:linear-gradient(#000 72%,#0000 98%)}
+#cardTop{position:relative;height:var(--h);padding:20px 22px 0;width:62%;display:flex;flex-direction:column;gap:4px}
+#cardT{font-size:clamp(28px,8.5vw,37px);line-height:1.15;font-weight:700;color:var(--moon);white-space:nowrap}
+#cardTop small{font-size:14px;color:#dcebec;margin-top:auto;white-space:nowrap}
+#cardN{font-size:clamp(46px,15vw,66px);line-height:1.1;white-space:nowrap}
+#cardN{margin-bottom:8px}#cardB{font-size:16px}
+#cardIn{position:relative;padding:14px 22px 20px;display:grid;gap:12px}
+#cardQ{font-size:clamp(16px,4.7vw,19px);line-height:1.5}#cardQ small{display:block;font:14px/1.5 "Noto Sans TC",sans-serif;color:var(--soft)}
+#cardK{display:grid;gap:3px;border-left:3px solid var(--moon);padding-left:12px}#cardK small{font-size:14px;color:var(--soft)}#cardK .kai{font-size:18px;line-height:1.5}
+#cardK .mine{font-size:16px;line-height:1.55;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#cardR{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:5px 12px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums}
+#cardR .h{grid-column:1/-1;color:var(--soft);font-size:14px}#cardR .on{color:var(--moon);font-weight:700}#cardR .n{text-align:end}
+#cardR i{height:12px;border-radius:4px;background:#ffffff1c;overflow:hidden}
+#cardR i::before{content:"";display:block;height:100%;width:var(--p);background:var(--c);border-radius:0 4px 4px 0}
+@media(max-height:620px){#cardTop{padding-top:14px;gap:2px}#cardIn{padding-block:6px 10px;gap:6px}#cardR{gap:4px 12px}#cardK .mine{-webkit-line-clamp:2}}
+#cardMore{max-width:430px;margin:auto;padding:16px 18px 0;display:grid;gap:12px}#cardW{color:var(--soft);font-size:15px}#cardW:empty{display:none}
+</style>
+<section id="cardV" hidden>
+<div id="card"><svg id="cardBg" viewBox="0 0 430 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><img id="cardP" alt="">
+<div id="cardTop"><p id="cardT" class="kai"></p><small data-t="cardAfter"></small><h2 id="cardN" tabindex="-1"></h2></div>
+<div id="cardIn"><p id="cardQ" class="kai"></p><p id="cardB"></p><div id="cardK"></div><div id="cardR" hidden></div></div></div>
+<div id="cardMore"><p data-t="cardTip"></p><p id="cardW" role="status"></p><div class="row"><button class="go" id="cardAsk" data-t="cardAsk"></button><button class="plain" id="cardBack" data-t="cardBack"></button></div></div>
+</section>
+<script src="config.js"></script>
+<script src="texts.js"></script>
+<script src="app.js"></script>
+</body></html>
