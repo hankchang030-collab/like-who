@@ -104,6 +104,27 @@ td.zero i{border:0;color:#6f979f;font-weight:400}
 .said{color:var(--soft);margin-bottom:12px}
 .slips{columns:2 260px;column-gap:16px}
 .slips p{break-inside:avoid;background:#f6ecd2;color:#2b2a24;border-radius:3px;padding:16px 18px;margin-bottom:16px;font:clamp(19px,1.7vw,24px)/1.6 "LXGW WenKai TC","BiauKai",serif;white-space:pre-wrap;overflow-wrap:anywhere}
+/* 統整頁：左邊是選項，右邊是想法和原句 */
+section.band:has(>.sum){padding-block:clamp(14px,2.4svh,32px)}
+.sum{max-width:1640px;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,2.4vw,44px);align-items:center}
+.sum .fig{height:clamp(260px,46svh,560px)}
+.sumTop{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 20px;margin-bottom:clamp(4px,1svh,14px)}
+.sumTop h2{font-size:clamp(30px,3vw,52px)}.sumTop .kai{color:var(--moon);font-size:clamp(20px,1.75vw,32px);line-height:1.35}
+.sum small{color:var(--soft);font-size:clamp(14px,1.1vw,20px)}
+.sumRow{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:8px clamp(18px,2.2vw,40px);align-items:center;border-top:1px solid var(--line);padding:clamp(7px,1.25svh,16px) 0}
+.sumHead{border:0;padding:0 0 4px}
+.sumRow ul{list-style:none;margin:0;padding:0;display:grid;gap:clamp(4px,.8svh,10px);font-size:clamp(15px,1.16vw,22px);line-height:1.42}
+.sumRow li{display:grid;grid-template-columns:6.4em minmax(0,1fr);gap:10px}.sumRow li small{font-size:.92em}
+.sumRow>div{border-left:4px solid var(--c);padding-left:clamp(12px,1.2vw,22px);display:grid;gap:3px;font-size:clamp(15px,1.16vw,22px);line-height:1.45}
+.sumRow h3{font-size:clamp(19px,1.6vw,30px)}.sumRow .kai{color:var(--moon);font-size:clamp(17px,1.36vw,26px);line-height:1.4}
+.sumRow[data-zoom]{cursor:pointer}.sumRow[data-zoom]:hover h3{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+#scene.thin #top{padding-block:8px}#scene.thin h1{font-size:clamp(20px,1.8vw,30px)}
+.zoom .sumRow[data-zoom]:not(.on),.zoom .sumHead{display:none}
+.zoom .on{gap:8px clamp(24px,3vw,56px);padding-top:clamp(14px,3svh,36px)}
+.zoom .on ul{font-size:clamp(20px,1.9vw,36px);gap:clamp(10px,2svh,24px)}.zoom .on li{grid-template-columns:minmax(0,1fr);gap:0}.zoom .on li small{font-size:.72em}
+.zoom .on>div{font-size:clamp(20px,1.8vw,34px);gap:clamp(8px,1.6svh,20px)}.zoom .on h3{font-size:clamp(28px,2.7vw,52px)}.zoom .on .kai{font-size:clamp(24px,2.3vw,44px)}
+@media(max-width:1000px){.sum{align-items:start}.sum .fig{height:clamp(150px,26svh,300px)}}
+@media(max-width:700px){.sum,.sumRow{grid-template-columns:minmax(0,1fr)}.sumHead small+small{display:none}}
 /* 投影 QR code：整個畫面只有條碼和班級，字和條碼都盡量大 */
 #qr{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:clamp(12px,2.6svh,32px) clamp(16px,3vw,48px);background:var(--deep);color:var(--ink);overflow:auto}
 #qr[open]{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,72px);align-items:center;justify-items:start}

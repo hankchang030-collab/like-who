@@ -13,6 +13,13 @@ const url = new URLSearchParams(location.search);
 const EVERY = 5000;
 // 講解古人的順序：後一位接著回應前一位，最後回到〈蘭亭集序〉。想改順序，調整這一行就好
 const ORDER = ['k', 's', 'z', 'w'];
+// 統整頁：每位古人的八個選項，各自歸到三個概念。題目編號對應 questions.json，概念的文字在 texts.js 的 sum_ 開頭
+const GROUPS = {
+  k: [['q1', 'q4'], ['q2', 'q3', 'q5'], ['q6', 'q7', 'q8']],
+  s: [['q1', 'q2', 'q5', 'q6'], ['q3', 'q7'], ['q4', 'q8']],
+  z: [['q1', 'q4', 'q8'], ['q2', 'q3', 'q5'], ['q6', 'q7']],
+  w: [['q3', 'q6'], ['q4', 'q7'], ['q1', 'q2', 'q5', 'q8']]
+};
 const FEW = 3; // 某位古人少於這個人數時，回答先收起，避免猜到是誰寫的
 // step：目前講到哪一步，空的代表還沒公布；'all' 是一次全部顯示（文字編輯頁用）。tool：正在看的老師工具（seats 或 notes）
 let key = '', D = null, data = null, step = '', tool = '', timer = 0, turn = 0;
@@ -98,10 +105,11 @@ async function refresh() {
 
 // ---- 講解步驟 ----
 const LABEL = { self: 'Self', result: 'Result', classes: 'Classes', match: 'Match', grid: 'Grid', end: 'End' };
-const stepsNow = () => ['self', 'result', ...($('cls').value ? [] : ['classes']), 'match', 'grid', ...ORDER, 'end'];
-const stepName = s => LABEL[s] ? tx('step' + LABEL[s]) : D.people[s].name;
-const stepCap = s => LABEL[s] ? tx('cap' + LABEL[s]) : D.people[s] ? tx('capPerson', { 人物: D.people[s].name }) : '';
-function go(s) { step = s; tool = ''; draw(); scrollTo({ top: 0 }); publish(); }
+const SUM = 'sum-', whoOf = s => s.replace(SUM, ''); // 每位古人兩步：sum-k 是統整頁，k 是反問和同學的回答
+const stepsNow = () => ['self', 'result', ...($('cls').value ? [] : ['classes']), 'match', 'grid', ...ORDER.flatMap(k => [SUM + k, k]), 'end'];
+const stepName = s => LABEL[s] ? tx('step' + LABEL[s])  : D.people[whoOf(s)].name;
+const stepCap = s => LABEL[s] ? tx('cap' + LABEL[s]) : s.startsWith(SUM) ? tx('capSum') : D.people[s] ? tx('capPerson', { 人物: D.people[s].name }) : '';
+function go(s) { step = s; tool = ''; zoom = -1; draw(); scrollTo({ top: 0 }); publish(); }
 // 進到「結果」或之後的步驟時，通知後端這一場已經公布，學生的結果圖才看得到全班占比。在背景送，不影響講解；失敗就在下一步再試
 const sent = new Set();
 let oldBackend = false;
@@ -253,7 +261,7 @@ function draw() {
   $('table').hidden = !at('grid');
   $('classBox').hidden = !at('classes') || !data.parts;
   $('endBox').hidden = !at('end');
-  $('personBox').hidden = !ORDER.some(at);
+  $('personBox').hidden = !ORDER.some(k => at(SUM + k) || at(k));
   $('seatBox').hidden = !data || !(tool === 'seats' || step === 'all');
   $('noteBox').hidden = !data || !(tool === 'notes' || step === 'all');
   $('seats').setAttribute('aria-pressed', tool === 'seats');
@@ -261,7 +269,8 @@ function draw() {
   if (D) drawDays();
   // 自認：只有倒影；結果：山才升起
   scene.toggle('slim', !!tool || (on && !['all', 'self', 'result'].includes(step)));
-  scene.toggle('noclass', on && !tool && ORDER.includes(step)); // 投影同學的回答時，不顯示班級
+  scene.toggle('thin', on && !tool && step.startsWith(SUM)); // 統整頁字多，上方留窄一點
+  scene.toggle('noclass', on && !tool && ORDER.includes(whoOf(step))); // 投影同學的回答時，不顯示班級
   if (!on) scene.add('flat');
   if (!on || step === 'self') scene.add('noup');
   paint();
@@ -270,7 +279,7 @@ function draw() {
     const list = stepsNow(), i = list.indexOf(step);
     $('cap').textContent = stepCap(step);
     $('prev').disabled = i <= 0; $('next').disabled = i === list.length - 1;
-    $('steps').innerHTML = list.map(s => `<button data-step="${s}" aria-pressed="${s === step && !tool}">${esc(stepName(s))}</button>`).join('');
+    $('steps').innerHTML = list.filter(s => !ORDER.includes(s)).map(s => `<button data-step="${s}" aria-pressed="${whoOf(s) === whoOf(step) && !tool}">${esc(stepName(s))}</button>`).join('');
   }
   if (!data) return;
   const tips = [];
@@ -297,14 +306,22 @@ function draw() {
   $('find').textContent = top.x < FEW ? '' : tx('gridFind', { 自認: D.people[data.matrix[top.i].self].name, 結果: D.people[data.matrix[top.k].self].name, 人數: top.x, 全部: data.matrix[top.i].results.reduce((a, b) => a + b) });
   drawClasses();
   $('quotes').innerHTML = ORDER.map(k => { const p = D.people[k];
-    return `<div style="--c:var(--${k})"><h3>${esc(p.name)}</h3><p class="kai">${esc(p.quote)}</p><small>${esc(p.quoteSource)}</small></div>`; }).join('');
-  $('personBox').innerHTML = ORDER.filter(at).map(person).join('');
+    return `<div style="--c:var(--${k})"><h3>${esc(p.name)}</h3><p>${esc(tx('sum_' + k))}</p><p class="kai">${esc(p.quote)}</p><small>${esc(p.quoteSource)}</small></div>`; }).join('');
+  $('personBox').innerHTML = ORDER.map(k => (at(SUM + k) ? summary(k) : '') + (at(k) ? person(k) : '')).join('');
 }
 function drawClasses() {
   if (!data.parts) return;
   $('classDays').textContent = tx('classDays', { 場次: data.parts.map(p => tx('classDay', { 班級: p.classId, 日期: day(p.session), 人數: p.total })).join('、') });
   $('classTable').innerHTML = `<table><thead><tr><th></th>${data.results.map(x => `<th scope="col" style="--c:var(--ink)">${esc(D.people[x.id].name)}</th>`).join('')}</tr></thead><tbody>${data.parts.map(p =>
     `<tr><th scope="row" style="--c:var(--ink)">${esc(p.classId)}</th>${p.results.map(x => `<td class="${x.count ? 'same' : 'zero'}" style="--c:var(--${x.id});--d:${F(44 + 60 * Math.sqrt(x.percent / 100))}px"><i>${Math.round(x.percent)}%</i><small>${esc(tx('peak', { 人數: x.count }))}</small></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+// 統整頁：左邊是這次八題裡屬於他的選項，右邊是對應的想法和原句
+let zoom = -1; // 放大中的那一列
+function summary(k) {
+  const p = D.people[k], n = data.results.find(x => x.id === k)?.count || 0;
+  return `<section class="band"><div class="in sum${zoom < 0 ? '' : ' zoom'}" style="--c:var(--${k})"><img class="fig" src="${FIGURE(k)}" alt=""><div><div class="sumTop"><h2>${esc(p.name)}</h2><p class="kai">${esc(tx('sum_' + k))}</p><small>${esc(p.source)}　${esc(tx('sumCount', { 人數: n }))}</small></div>
+<div class="sumRow sumHead"><small>${esc(tx('sumLeft', { 人物: p.name }))}</small><small>${esc(tx('sumRight'))}　${esc(tx('sumZoom'))}</small></div>${GROUPS[k].map((ids, i) => { const t = `sum_${k}${i + 1}`;
+    return `<div class="sumRow${i === zoom ? ' on' : ''}" data-zoom="${i}" role="button" tabindex="0" aria-pressed="${i === zoom}"><ul>${ids.map(id => D.questions.find(q => q.id === id)).filter(Boolean).map(q => `<li><small>${esc(tx('sit_' + q.id))}</small><span>${esc(q.options[k])}</span></li>`).join('')}</ul><div><h3>${esc(tx(t))}</h3><p class="kai">${esc(tx(t + 'Quote'))}</p><p>${esc(tx(t + 'Why'))}</p></div></div>`; }).join('')}</div></div></section>`;
 }
 // 一位古人的講解畫面：第一題的情境、這位古人的選項、被反問的問題，最後是同學的回答。不顯示班級和座號
 function person(k) {
@@ -377,6 +394,11 @@ $('next').onclick = () => move(1);
 $('steps').onclick = e => { const b = e.target.closest('[data-step]'); if (b) go(b.dataset.step); };
 for (const id of ['seats', 'notes']) $(id).onclick = () => { tool = tool === id ? '' : id; draw(); scrollTo({ top: 0 }); };
 $('noteList').onclick = e => { const b = e.target.closest('[data-note]'); if (b) { store[b.dataset.note] = +b.dataset.to; drawNotes(); } };
+// 統整頁：點一列放大，再點一次恢復
+function zoomRow(e) { const r = e.target.closest('[data-zoom]'); if (!r || step === 'all') return; e.preventDefault();
+  const i = +r.dataset.zoom; zoom = zoom === i ? -1 : i; $('personBox').innerHTML = summary(whoOf(step)); $('personBox').querySelector(`[data-zoom="${i}"]`).focus({ preventScroll: true }); scrollTo({ top: 0 }); }
+$('personBox').onclick = zoomRow;
+$('personBox').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') zoomRow(e); };
 $('fresh').onclick = () => { listed = null; drawNotes(); };
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); };
