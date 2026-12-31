@@ -14,9 +14,10 @@ const blank = () => ({ v: 'start', i: 0, a: [], self: '', fin: '', cls: '', seat
 const FIGURE = k => `person-${k}.webp`; // 去背的人物圖，480×864
 let D, P, Q, st = blank(), lock = false;
 
-// 場次和班級由老師的連結帶入，例如 ?session=1224&class=203；沒帶場次就用今天日期
+// 場次和班級由老師的連結帶入，例如 ?session=1224&class=203；沒帶場次就用 config.js 裡那一班的場次，再沒有才用今天日期
 const url = new URLSearchParams(location.search);
-const SESSION = /^[\w-]{1,30}$/.test(url.get('session') || '') ? url.get('session') : today();
+const FIXED = /^[\w-]{1,30}$/.test(url.get('session') || '') ? url.get('session') : '';
+const sessionsOf = c => { const s = CONFIG.SESSIONS?.[c]; return FIXED ? [FIXED] : s?.length ? s : [today()]; }; // 第一個是主要場次
 const LINK_CLASS = CONFIG.CLASSES.includes(url.get('class')) ? url.get('class') : '';
 function today() {
   const d = new Date();
@@ -120,12 +121,22 @@ function finish() { // 結果確定時呼叫一次
   st.id = newId(); st.reply = ''; st.replied = '';
   if (!CONFIG.API_URL) return;
   // 同一個座號還沒送出的舊結果，由這次的代替
-  const old = box().filter(x => x.action === 'submit' && x.classId === st.cls && x.seat === +st.seat && x.session === SESSION).map(x => x.submissionId);
+  const old = box().filter(x => x.action === 'submit' && x.classId === st.cls && x.seat === +st.seat && sessionsOf(st.cls).includes(x.session)).map(x => x.submissionId);
   setBox([...box().filter(x => !old.includes(x.submissionId)), {
-    action: 'submit', submissionId: st.id, questionVersion: D.version, classId: st.cls, seat: +st.seat, session: SESSION,
+    action: 'submit', submissionId: st.id, questionVersion: D.version, classId: st.cls, seat: +st.seat, session: sessionsOf(st.cls)[0], look: sessionsOf(st.cls).length > 1 ? sessionsOf(st.cls) : undefined,
     selfPick: st.self, answers: st.a.slice(), result: st.fin, redo: !!st.redo && st.redo === `${st.cls}-${st.seat}` // 改填別人的座號時，不能直接取代
   }]);
   send();
+}
+
+// 依序找這個座號記在哪一場。回傳 null 表示沒連上，回傳 found: false 表示都沒有
+async function find(classId, seat, list = sessionsOf(classId)) {
+  const all = await Promise.all(list.map(session => post({ action: 'load', classId, seat, session }).catch(() => null)));
+  for (let i = 0; i < list.length; i++) {
+    if (!all[i]?.ok) return null;
+    if (all[i].found) return { ...all[i], session: list[i] };
+  }
+  return { ok: true, found: false, session: list[0] };
 }
 
 async function send() {
@@ -137,7 +148,15 @@ async function send() {
   while ((x = next()) && !trouble) {
     await wait([0, 1000, 3000, 8000][tries] + Math.random() * 1500); // 失敗後等 1、3、8 秒再試，並錯開全班的時間
     let d = null;
-    try { d = await post(x); } catch {}
+    if (x.look) { // 先確認這個座號之前記在哪一場，同一個人才不會變成兩筆
+      const f = await find(x.classId, x.seat, x.look);
+      if (f) {
+        const y = { ...x, session: f.session }; delete y.look;
+        setBox(box().map(b => b.submissionId === x.submissionId && b.action === 'submit' ? { ...y, redo: b.redo } : b));
+        x = y;
+      }
+    }
+    if (!x.look) try { d = await post(x); } catch {}
     if (d?.ok) { setBox(box().filter(y => !(y.submissionId === x.submissionId && y.action === x.action && y.text === x.text))); tries = 0; }
     else if (d?.error === 'exists') { stuck[x.submissionId] = 'exists'; tries = 0; } // 這個座號已經交過，讓學生自己選
     else if (String(d?.error).startsWith('bad_')) { stuck[x.submissionId] = d.error; tries = 0; } // 資料不合，重試也沒用
@@ -205,7 +224,7 @@ $('read').onclick = async () => {
   $('readT').textContent = tx('reading');
   const cls = st.cls, seat = st.seat;
   let d = null;
-  try { d = await post({ action: 'load', classId: cls, seat: +seat, session: SESSION }); } catch {}
+  try { d = await find(cls, +seat); } catch {}
   if (d?.ok && d.found && IDS.includes(d.self) && IDS.includes(d.result)) {
     st = { ...blank(), v: 'result', cls, seat, self: d.self, fin: d.result, c: d.counts, id: d.submissionId || '', loaded: true };
     $('readT').textContent = '';
@@ -378,7 +397,7 @@ async function askClass() {
   let d = null;
   for (let i = 0; i < 3 && !d; i++) { // 公布時全班會同時讀，錯開再試
     if (i) await wait(1500 * i + Math.random() * 2000);
-    try { d = await post({ action: 'class', classId: cls, session: SESSION }); } catch {}
+    try { d = await post({ action: 'class', classId: cls, session: sessionsOf(cls)[0] }); } catch {}
   }
   $('cardAsk').disabled = false;
   if (st.id !== id || st.cls !== cls || st.v !== 'result') return; // 等待時已經重新作答

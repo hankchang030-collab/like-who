@@ -20,7 +20,7 @@ const GROUPS = {
   z: [['q1', 'q4', 'q8'], ['q2', 'q3', 'q5'], ['q6', 'q7']],
   w: [['q3', 'q6'], ['q4', 'q7'], ['q1', 'q2', 'q5', 'q8']]
 };
-const FEW = 3; // 某位古人少於這個人數時，回答先收起，避免猜到是誰寫的
+const FEW = 3; // 某位古人少於這個人數時，在「先看回答」提醒老師，投影出來容易猜到是誰寫的
 // step：目前講到哪一步，空的代表還沒公布；'all' 是一次全部顯示（文字編輯頁用）。tool：正在看的老師工具（seats 或 notes）
 let key = '', D = null, data = null, step = '', tool = '', timer = 0, turn = 0;
 let known = null;               // 後端回報的所有場次；舊版後端沒有這項，就改用手動輸入
@@ -43,7 +43,7 @@ function pick(c, total) {
   if (manual[c] || FIXED) return manual[c] || FIXED;
   if (step && !total && held[c]) return held[c]; // 講解到一半不會自己換日期
   const list = daysOf(c);
-  const main = list.find(x => x.count >= 5);
+  const main = list.find(x => x.session === CONFIG.SESSIONS?.[c]?.[0]) || list.find(x => x.count >= 5); // config.js 有寫這一班的場次就先用它
   if (!main && !total && list.some(x => x.session === TODAY)) return TODAY;
   return (main || [...list].sort((a, b) => b.count - a.count)[0] || { session: TODAY }).session;
 }
@@ -129,14 +129,13 @@ function publish() {
 }
 function move(n) { const list = stepsNow(), i = list.indexOf(step) + n; if (step && list[i]) go(list[i]); }
 
-// ---- 回答：老師看過、沒有收起的才投影。只記在這台電腦，記的是編號，不含內容 ----
+// ---- 回答：預設都會投影，老師按「收起」的才不顯示。只記在這台裝置，記的是編號，不含內容 ----
 const store = (() => { try { return JSON.parse(localStorage.getItem('like-who-notes')) || {}; } catch { return {}; } })();
 const save = () => { try { localStorage.setItem('like-who-notes', JSON.stringify(store)); } catch {} };
 const idOfNote = x => { let h = 5381; for (const c of x.result + x.text) h = (Math.imul(h, 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
 const few = k => (data.results.find(x => x.id === k)?.count || 0) < FEW;
-const seen = x => idOfNote(x) in store;           // 1 收起、2 放回、0 看過但沒特別選
-const off = x => { const v = store[idOfNote(x)]; return v === 1 || (v !== 2 && few(x.result)); };
-let listed = null; // 「先看回答」打開時的內容，新的回答不會自己跳進來
+const off = x => store[idOfNote(x)] === 1;        // 1 是收起；其他都會投影
+let listed = null; // 「先看回答」打開時的順序，新的回答排在後面，按鈕才不會突然移位
 
 // ---- 畫面：山的高度＝測驗結果，水中倒影＝自認像誰，兩邊用同一個比例 ----
 const SHAPES = { // 每個人物的山形，[左右位置, 高度]，山頂都是 1
@@ -326,12 +325,11 @@ function summary(k) {
 // 一位古人的講解畫面：第一題的情境、這位古人的選項、被反問的問題，最後是同學的回答。不顯示班級和座號
 function person(k) {
   const p = D.people[k], r = D.reflection, back = r && D.questions.find(q => q.id === r.questionId);
-  const mine = data.notes.filter(x => x.result === k), list = mine.filter(x => seen(x) && !off(x)), wait = mine.filter(x => !seen(x)).length;
+  const mine = data.notes.filter(x => x.result === k), list = mine.filter(x => !off(x));
   return `<section class="band"><div class="in talk"><img class="fig" src="${FIGURE(k)}" alt=""><div><div class="who"><h2>${esc(p.name)}</h2><p class="kai">${esc(p.quote)}</p><small>${esc(p.quoteSource)}</small></div>${
     back ? `<div class="view"><small>${esc(tx('flowScene'))}</small><p>${esc(back.situation)}</p></div>` : ''}<div class="view"><small>${esc(tx('flowThink', { 人物: p.name }))}</small>${back ? `<p class="kai">「${esc(back.options[k])}」</p>` : ''}${r ? `<p>${esc(r.people[k].value)}</p>` : ''}</div></div>
 <div class="right"><div class="ask"><small>${esc(tx('flowAsk'))}</small><p class="kai">${esc(r ? r.people[k].ask : p.challenge || '')}</p></div>${
-    list.length ? `<div><p class="said">${esc(tx('flowSaid', { 人物: p.name, 則數: list.length }))}</p><div class="slips">${list.map(x => `<p>${esc(x.text)}</p>`).join('')}</div></div>` : wait ? '' : `<p class="lead">${esc(tx('flowNone'))}</p>`}${
-    wait ? `<p class="lead">${esc(tx('notesWait', { 則數: wait }))}</p>` : ''}</div></div></section>`;
+    list.length ? `<div><p class="said">${esc(tx('flowSaid', { 人物: p.name, 則數: list.length }))}</p><div class="slips">${list.map(x => `<p>${esc(x.text)}</p>`).join('')}</div></div>` : `<p class="lead">${esc(tx('flowNone'))}</p>`}</div></div></section>`;
 }
 function drawSeats() {
   const one = $('cls').value, last = +$('last').value;
@@ -346,12 +344,8 @@ function drawSeats() {
 }
 function drawNotes() {
   if (tool !== 'notes' && step !== 'all') { listed = null; $('noteList').textContent = ''; return; }
-  if (!listed) listed = data.notes;
-  const fresh = data.notes.filter(x => !listed.some(y => y.text === x.text && y.result === x.result)).length;
-  $('fresh').hidden = !fresh;
-  $('fresh').textContent = tx('notesNew', { 則數: fresh });
-  for (const x of listed) if (!seen(x)) store[idOfNote(x)] = 0;
-  save();
+  const same = (a, b) => a.text === b.text && a.result === b.result, was = listed || [];
+  listed = [...was.filter(x => data.notes.some(y => same(x, y))), ...data.notes.filter(x => !was.some(y => same(x, y)))];
   $('noteList').innerHTML = Object.keys(SHAPES).map(k => {
     const list = listed.filter(x => x.result === k), name = D.people[k].name;
     return list.length ? `<div><h3>${esc(name)}</h3>${few(k) ? `<p class="care">${esc(tx('notesFew', { 人物: name, 人數: data.results.find(x => x.id === k).count }))}</p>` : ''}<div class="slips pick">${list.map(x =>
@@ -393,13 +387,12 @@ $('prev').onclick = () => move(-1);
 $('next').onclick = () => move(1);
 $('steps').onclick = e => { const b = e.target.closest('[data-step]'); if (b) go(b.dataset.step); };
 for (const id of ['seats', 'notes']) $(id).onclick = () => { tool = tool === id ? '' : id; draw(); scrollTo({ top: 0 }); };
-$('noteList').onclick = e => { const b = e.target.closest('[data-note]'); if (b) { store[b.dataset.note] = +b.dataset.to; drawNotes(); } };
+$('noteList').onclick = e => { const b = e.target.closest('[data-note]'); if (b) { store[b.dataset.note] = +b.dataset.to; save(); drawNotes(); } };
 // 統整頁：點一列放大，再點一次恢復
 function zoomRow(e) { const r = e.target.closest('[data-zoom]'); if (!r || step === 'all') return; e.preventDefault();
   const i = +r.dataset.zoom; zoom = zoom === i ? -1 : i; $('personBox').innerHTML = summary(whoOf(step)); $('personBox').querySelector(`[data-zoom="${i}"]`).focus({ preventScroll: true }); scrollTo({ top: 0 }); }
 $('personBox').onclick = zoomRow;
 $('personBox').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') zoomRow(e); };
-$('fresh').onclick = () => { listed = null; drawNotes(); };
 $('full').hidden = !document.fullscreenEnabled;
 $('full').onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); };
 // 方向鍵或簡報筆換步驟。還沒公布時按了沒有作用；內容超過一頁時，簡報筆會先往下捲
